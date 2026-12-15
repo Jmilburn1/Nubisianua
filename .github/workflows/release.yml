@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -27,6 +28,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Install AppImage build deps
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libfuse2t64
       - run: npm ci
       - run: npx electron-builder ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
