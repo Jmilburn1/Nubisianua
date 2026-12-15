@@ -1,6 +1,6 @@
 {
   "name": "nubisianua",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "description": "Desktop wrapper for muse.ai",
   "main": "index.js",
   "scripts": {
@@ -23,6 +23,8 @@
       "tabs.js",
       "preload.js",
       "shell.html",
+      "grace.html",
+      "nvidia.html",
       "shell-preload.js",
       "settings-view.html",
       "settings-view-preload.js",

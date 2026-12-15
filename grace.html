@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Grace!</title>
+<link rel="icon" type="image/png" href="logos/grace.png">
+<style>
+  /* ---------- SECTION: PAGE (Albert's page colors) ---------- */
+  * { box-sizing: border-box; }
+  /* Dark scrollbar — no gross white bar on a dark page */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #171717; }
+  ::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
+  ::-webkit-scrollbar-corner { background: #171717; }
+  body {
+    margin: 0;
+    background: #171717;
+    color: #ffffff;
+    font-family: sans-serif;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ---------- SECTION: SIDEBAR ---------- */
+  .sidebar {
+    width: 260px;
+    background: #171717;
+    border-right: 1px solid #2b2b2b;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    flex-shrink: 0;
+  }
+  /* Collapsed: the chat list hides and the bubble takes over. */
+  .sidebar.collapsed {
+    display: none;
+  }
+  .side-top {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .collapse-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid #3a3a3a;
+    background: #2b2b2b;
+    color: #ffffff;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .collapse-btn:hover { background: #3a3a3a; }
+  .collapse-btn svg {
+    display: block;
+  }
+  /* ---------- SECTION: COLLAPSED BUBBLE ---------- */
+  /* Shows only while the sidebar is collapsed: hamburger plus */
+  /* the open chat's name. Clicking it pops the list back open. */
+  .collapsed-bar {
+    display: none;
+    padding: 12px 12px 0 12px;
+  }
+  .collapsed-bar.show {
+    display: flex;
+  }
+  .bubble-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #2b2b2b;
+    color: #ffffff;
+    border: 1px solid #3a3a3a;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  .bubble-btn:hover { background: #3a3a3a; }
+  .bubble-btn .bubble-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .bubble-btn .bubble-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .side-heading {
+    color: #9a9a9a;
+    font-size: 12px;
+    margin: 14px 10px 6px 10px;
+  }
+  .chat-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: #ececec;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    text-align: left;
+    width: 100%;
+  }
+  .chat-item:hover { background: #1f1f1f; }
+  .chat-item.active { background: #2b2b2b; }
+  .chat-item .name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chat-item .menu-btn {
+    color: #9a9a9a;
+    font-size: 16px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+    visibility: hidden;
+  }
+  .chat-item:hover .menu-btn { visibility: visible; }
+  .chat-menu {
+    position: fixed;
+    background: #2b2b2b;
+    border: 1px solid #3a3a3a;
+    border-radius: 12px;
+    padding: 6px;
+    min-width: 180px;
+    z-index: 100;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .chat-menu button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 14px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .chat-menu button:hover { background: #3a3a3a; }
+  .chat-menu button.danger { color: #ff5a5a; }
+  .side-spacer { flex: 1; }
+  .side-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: #ececec;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    text-align: left;
+    width: 100%;
+  }
+  .side-btn:hover { background: #1f1f1f; }
+
+  /* ---------- SECTION: BRAIN SETTINGS ---------- */
+  /* Lives inside the sidebar, so collapsing the sidebar */
+  /* hides the settings panel with it. */
+  .brain-panel {
+    border-top: 1px solid #2b2b2b;
+    padding-top: 12px;
+    margin-top: 12px;
+  }
+  .brain-heading {
+    color: #9a9a9a;
+    font-size: 12px;
+    margin: 0 10px 8px 10px;
+  }
+  .brain-label {
+    display: block;
+    color: #ececec;
+    font-size: 14px;
+    margin: 0 10px 6px 10px;
+  }
+  .brain-select {
+    width: calc(100% - 20px);
+    margin: 0 10px;
+    background: #2b2b2b;
+    color: #ffffff;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+    padding: 9px;
+    font-size: 14px;
+    outline: none;
+  }
+  .brain-select:focus { border-color: #4a4a4a; }
+  .brain-note {
+    color: #9a9a9a;
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 8px 10px 0 10px;
+  }
+  .brain-refresh {
+    margin: 8px 10px 0 10px;
+    background: none;
+    border: none;
+    color: #9a9a9a;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+  .brain-refresh:hover { color: #ffffff; }
+
+  /* ---------- SECTION: MAIN ---------- */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .chat-top {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px;
+  }
+  .chat-top img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #4a4a4a;
+  }
+  .name-pill {
+    background: #2b2b2b;
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 14px;
+  }
+
+  /* ---------- SECTION: START SCREEN ---------- */
+  .start-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 24px;
+  }
+  .start-face {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #4a4a4a;
+  }
+
+  /* ---------- SECTION: MESSAGES ---------- */
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: none;
+  }
+  .msg {
+    margin: 0 auto 14px auto;
+    padding: 10px 14px;
+    border-radius: 16px;
+    max-width: 760px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    line-height: 1.5;
+    font-size: 15px;
+  }
+  .msg.user {
+    background: #2b2b2b;
+    border-radius: 24px;
+    max-width: 560px;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: max(0px, calc((100% - 760px) / 2));
+  }
+  .msg.grace { background: none; padding-left: 0; padding-right: 0; }
+  /* Thinking models (Glimmer) reason before answering. The */
+  /* reasoning hides under a lightbulb line, like Ollama's own */
+  /* interface, and expands only when John clicks it. */
+  .thought { margin-bottom: 10px; }
+  .thought summary {
+    color: #9a9a9a;
+    font-size: 14px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .thought summary::-webkit-details-marker { display: none; }
+  .thought summary:hover { color: #ffffff; }
+  .thought-body {
+    color: #9a9a9a;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    margin-top: 10px;
+  }
+  .msg.albert {
+    background: #1a1a1a;
+    border: 1px solid #333333;
+    border-radius: 16px;
+  }
+  .msg.albert .from {
+    color: #9a9a9a;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .msg.system { background: none; color: #9a9a9a; text-align: center; }
+
+  /* ---------- SECTION: INPUT BOX ---------- */
+  .input-wrap { width: 100%; max-width: 760px; margin: 0 auto; }
+  .input-box {
+    background: #2b2b2b;
+    border-radius: 24px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .input-box textarea {
+    flex: 1;
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-family: sans-serif;
+    font-size: 15px;
+    line-height: 22px;
+    resize: none;
+    outline: none;
+    height: 22px;
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 0;
+    margin: 0;
+  }
+  .input-box textarea::placeholder { color: #9a9a9a; }
+  .input-row { display: flex; align-items: center; gap: 8px; }
+  .round-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid #4a4a4a; background: none; color: #ececec;
+    cursor: pointer; font-size: 16px; flex-shrink: 0;
+  }
+  .round-btn:hover { background: #3a3a3a; }
+  .model-pill {
+    display: none;
+    margin-left: auto; background: #3a3a3a; color: #ececec; border: none;
+    border-radius: 16px; padding: 7px 12px; font-size: 13px; cursor: default;
+  }
+  .send-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid #3a3a3a;
+    background: #000000; color: #ffffff; cursor: pointer;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .send-btn:hover { background: #1a1a1a; }
+  .search-toggle { opacity: 0.45; }
+  .search-toggle.on { opacity: 1; background: #000000; border: 1px solid #4a4a4a; }
+  .send-btn:disabled { opacity: 0.4; cursor: default; }
+  .bottom-input { display: none; padding: 12px 24px 20px 24px; }
+</style>
+</head>
+<body>
+
+<!-- ---------- SECTION: SIDEBAR ---------- -->
+<div class="sidebar" id="sidebar">
+  <div class="side-top">
+    <button class="collapse-btn" id="sidebar-collapse" title="Collapse chat list" aria-label="Collapse chat list">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+        <rect x="6.5" y="8.5" width="3.5" height="7" rx="1" fill="currentColor" stroke="none"></rect>
+      </svg>
+    </button>
+  </div>
+  <div class="side-heading">Main Chat</div>
+  <div id="main-chat-slot"></div>
+  <div class="side-heading">Side chats</div>
+  <div id="side-chat-list"></div>
+  <button class="side-btn" id="new-side-chat">+&nbsp; New side chat</button>
+  <div class="side-spacer"></div>
+
+  <!-- Settings panel: inside the sidebar, so it hides -->
+  <!-- whenever the sidebar collapses. -->
+  <div class="brain-panel" id="brain-panel">
+    <div class="brain-heading">Settings</div>
+    <label class="brain-label" for="brain-select">Brain (Ollama model)</label>
+    <select class="brain-select" id="brain-select"></select>
+    <label class="brain-label" for="think-select">Reasoning level</label>
+    <select class="brain-select" id="think-select">
+      <option value="">Default (high)</option>
+      <option value="low">Low — fastest</option>
+      <option value="medium">Medium</option>
+      <option value="high">High</option>
+      <option value="xhigh">XHigh — deepest, slowest</option>
+    </select>
+    <div class="brain-note" id="brain-note">Loading models from Ollama…</div>
+    <button class="brain-refresh" id="brain-refresh" type="button">&#8635;&nbsp; Refresh model list</button>
+  </div>
+</div>
+
+<!-- ---------- SECTION: PROFILE PANEL (click her face) ---------- -->
+<div id="profile-panel" style="display:none;position:fixed;top:0;right:0;bottom:0;width:360px;max-width:92vw;background:#111;border-left:1px solid #2b2b2b;z-index:150;overflow-y:auto;padding:20px;">
+  <button id="profile-close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">&#10005;</button>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px;">
+    <div style="position:relative;">
+      <img src="logos/grace-face.png" alt="GRACE" style="width:130px;height:130px;border-radius:50%;object-fit:cover;border:4px solid #4a4a4a;">
+      <button id="profile-pencil" title="Edit personality" style="position:absolute;bottom:4px;right:4px;width:32px;height:32px;border-radius:50%;background:#2b2b2b;border:1px solid #4a4a4a;color:#fff;cursor:pointer;">&#9998;</button>
+    </div>
+    <div style="font-size:24px;font-weight:bold;">Grace</div>
+    <div id="profile-status" style="color:#9a9a9a;font-size:14px;">&#9679; Checking Ollama…</div>
+  </div>
+  <div style="background:#1f1f1f;border:1px solid #2b2b2b;border-radius:16px;padding:16px;margin-top:20px;">
+    <div style="font-weight:bold;">Grace</div>
+    <div style="color:#9a9a9a;font-size:13px;margin-top:2px;">The Coder — local, on Ollama.</div>
+    <div style="color:#9a9a9a;font-size:12px;letter-spacing:1px;margin-top:14px;">VIBE</div>
+    <div id="profile-vibe" style="font-size:15px;line-height:1.5;margin-top:4px;"></div>
+    <button id="profile-edit" style="width:100%;margin-top:14px;background:#2b2b2b;color:#fff;border:none;border-radius:999px;padding:10px;cursor:pointer;font-size:14px;">&#9998;&nbsp; Edit</button>
+  </div>
+  <div style="display:flex;gap:12px;margin-top:16px;">
+    <button id="card-soul" style="flex:1;height:130px;border:none;border-radius:18px;background:linear-gradient(140deg,#d61f3f,#8f0f28);color:#fff;text-align:left;padding:16px;cursor:pointer;">
+      <div style="font-size:20px;font-weight:bold;">SOUL</div>
+      <div style="font-size:10px;letter-spacing:1px;opacity:0.85;">ACCESS WITH CARE</div>
+    </button>
+    <button id="card-memory" style="flex:1;height:130px;border:none;border-radius:18px;background:linear-gradient(140deg,#2456d6,#12306e);color:#fff;text-align:left;padding:16px;cursor:pointer;">
+      <div style="font-size:20px;font-weight:bold;">MEMORY</div>
+      <div style="font-size:10px;letter-spacing:1px;opacity:0.85;">ACCESS WITH CARE</div>
+    </button>
+  </div>
+</div>
+
+<!-- ---------- SECTION: PERSONALITY EDITOR ---------- -->
+<div id="personality-editor" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#1f1f1f;border:1px solid #3a3a3a;border-radius:16px;padding:20px;width:min(680px,92vw);max-height:86vh;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="logos/grace-face.png" alt="GRACE" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #4a4a4a;">
+      <span class="name-pill">Grace</span>
+      <span style="color:#9a9a9a;font-size:13px;">Her personality — one for every chat, editable like Albert's.</span>
+    </div>
+    <textarea id="personality-text" style="flex:1;min-height:300px;background:#111;color:#fff;border:1px solid #3a3a3a;border-radius:12px;padding:14px;font-family:sans-serif;font-size:15px;line-height:1.5;resize:vertical;outline:none;"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button id="personality-cancel" style="background:#2b2b2b;color:#fff;border:1px solid #3a3a3a;border-radius:999px;padding:9px 18px;cursor:pointer;">Cancel</button>
+      <button id="personality-save" style="background:#000;color:#fff;border:1px solid #4a4a4a;border-radius:999px;padding:9px 18px;cursor:pointer;">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- SECTION: MAIN ---------- -->
+<div class="main">
+  <!-- Collapsed bubble: hamburger + open chat name. -->
+  <!-- Clicking it pops the chat list back to full open. -->
+  <div class="collapsed-bar" id="collapsed-bar">
+    <button class="bubble-btn" id="sidebar-expand" title="Show chat list">
+      <span class="bubble-icon">&#9776;</span>
+      <span class="bubble-name" id="collapsed-chat-name">Grace</span>
+    </button>
+  </div>
+  <div class="chat-top" id="chat-top">
+    <img src="logos/grace-face.png" alt="GRACE">
+    <span class="name-pill" id="chat-name">Grace</span>
+  </div>
+
+  <div class="start-screen" id="start-screen">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+      <img class="start-face" src="logos/grace-face.png" alt="GRACE">
+      <span class="name-pill">Grace</span>
+    </div>
+    <div class="input-wrap">
+      <div class="input-box">
+        <button class="round-btn search-toggle" id="start-search" title="Web search (SearXNG)">&#128269;</button>
+        <textarea id="start-input" rows="1" placeholder="Send a message"></textarea>
+        <button class="send-btn" id="start-send" title="Send" style="display:none;">&#8593;</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="bottom-input" id="bottom-input">
+    <div class="input-wrap">
+      <div class="input-box">
+        <button class="round-btn search-toggle" id="chat-search" title="Web search (SearXNG)">&#128269;</button>
+        <textarea id="chat-input" rows="1" placeholder="Send a message"></textarea>
+        <button class="send-btn" id="chat-send" title="Send" style="display:none;">&#8593;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  // GRACE! — direct Ollama chat with Albert-style chats.
+  // Main chat is GRACE. Side chats are plain names John renames.
+  // Albert's back door prints into the chat, visibly from Albert.
+  // ============================================================
+
+  // ---------- SECTION: SETTINGS ----------
+  const OLLAMA_HOST = 'http://localhost:11434';
+  const SEARXNG_HOST = 'http://localhost:8080';
+  let searchOn = false;
+
+  // Web search via SearXNG on MAIN. When it's down, she just
+  // answers without it and says so — no crash, no blank page.
+  async function webSearch(query) {
+    const r = await fetch(SEARXNG_HOST + '/search?q=' + encodeURIComponent(query) + '&format=json');
+    if (!r.ok) throw new Error('SearXNG ' + r.status);
+    const data = await r.json();
+    return (data.results || []).slice(0, 5).map((x) =>
+      '- ' + (x.title || '') + '\n  ' + (x.url || '') + '\n  ' + (x.content || '')
+    ).join('\n');
+  }
+  // Grace's brain: the Ollama model that answers for her.
+  // Picked in the sidebar Settings panel, remembered across
+  // restarts, defaults to her original Qwen coder model.
+  const DEFAULT_MODEL = 'qwen3-coder:30b';
+  let graceModel = DEFAULT_MODEL;
+  try {
+    graceModel = localStorage.getItem('grace-model') || DEFAULT_MODEL;
+  } catch (e) { graceModel = DEFAULT_MODEL; }
+  const DEFAULT_PROMPT =
+    'You are Grace, John Milburn\'s local coding assistant. ' +
+    'You are the Coder: you write clean, readable, commented code, ' +
+    'one property per line, no black boxes. Be direct and honest.';
+  // One personality for GRACE across every chat — editable,
+  // stored on disk, loaded at startup. Like Albert's soul.
+  let personality = DEFAULT_PROMPT;
+  // Her memory: notes she carries into every chat, editable
+  // from her profile panel. Like Albert's MEMORY.
+  let graceMemory = '';
+  // Her vibe: one short line, like Albert's. Shown on her
+  // profile card and carried in her system prompt.
+  let graceVibe = 'Practical, warm, and quick — the engineer at the bench, not the professor at the podium. Plain talk, clean code, no black boxes — and quiet while you\'re mid-work.';
+
+  // ---------- SECTION: STATE ----------
+  // chats: [{ id, name, main, prompt, messages: [{role, content}] }]
+  // role: 'user' | 'assistant' | 'albert'
+  let chats = [];
+  let activeChatId = null;
+  try {
+    chats = JSON.parse(localStorage.getItem('grace-chats') || '[]');
+  } catch (e) { chats = []; }
+  // Exactly one main chat, ever — dedupe by id and drop extra mains
+  // so GRACE never appears twice in the sidebar.
+  {
+    const seen = new Set();
+    chats = chats.filter((c) => {
+      if (seen.has(c.id)) return false;
+      seen.add(c.id);
+      return true;
+    });
+    let mainSeen = false;
+    chats = chats.filter((c) => {
+      if (!c.main) return true;
+      if (mainSeen) return false;
+      mainSeen = true;
+      return true;
+    });
+  }
+  if (!chats.find((c) => c.main)) {
+    chats.unshift({ id: 'main', name: 'Grace', main: true, prompt: DEFAULT_PROMPT, messages: [] });
+  }
+  chats.forEach((c) => { if (c.main && c.name === 'GRACE') c.name = 'Grace'; });
+
+  const startScreen = document.getElementById('start-screen');
+  const messagesEl = document.getElementById('messages');
+  const bottomInput = document.getElementById('bottom-input');
+  const chatTop = document.getElementById('chat-top');
+  const chatNameEl = document.getElementById('chat-name');
+  const sidebarEl = document.getElementById('sidebar');
+  const collapsedBarEl = document.getElementById('collapsed-bar');
+  const collapsedNameEl = document.getElementById('collapsed-chat-name');
+
+  // ---------- SECTION: SIDEBAR COLLAPSE ----------
+  // Open is the natural state. Collapsed hides the chat list
+  // and shows the bubble (hamburger + open chat name) instead.
+  // The choice is remembered across restarts.
+  let sidebarCollapsed = false;
+  try {
+    sidebarCollapsed = localStorage.getItem('grace-sidebar-collapsed') === '1';
+  } catch (e) { sidebarCollapsed = false; }
+  function updateCollapsedBubble() {
+    // The bubble names the open chat. The pill under her face
+    // still always says GRACE — this is a separate element.
+    const c = activeChat();
+    collapsedNameEl.textContent = c ? c.name : 'Grace';
+  }
+  function applySidebarState() {
+    sidebarEl.classList.toggle('collapsed', sidebarCollapsed);
+    collapsedBarEl.classList.toggle('show', sidebarCollapsed);
+    updateCollapsedBubble();
+  }
+  function setSidebarCollapsed(value) {
+    sidebarCollapsed = value;
+    try {
+      localStorage.setItem('grace-sidebar-collapsed', value ? '1' : '0');
+    } catch (e) {}
+    applySidebarState();
+  }
+  document.getElementById('sidebar-collapse').addEventListener('click', () => {
+    setSidebarCollapsed(true);
+  });
+  document.getElementById('sidebar-expand').addEventListener('click', () => {
+    setSidebarCollapsed(false);
+  });
+  applySidebarState();
+
+  // ---------- SECTION: BRAIN PICKER ----------
+  // The Settings panel at the bottom of the sidebar. It lists
+  // every model Ollama has pulled; choosing one swaps Grace's
+  // brain for the next message onward. Her chats, personality,
+  // vibe, and memory do not change — only the model answering.
+  const brainSelect = document.getElementById('brain-select');
+  const brainNote = document.getElementById('brain-note');
+
+  function showBrainNote() {
+    brainNote.textContent = 'Grace is running on ' + graceModel + '.';
+  }
+
+  function setGraceModel(model) {
+    graceModel = model;
+    try {
+      localStorage.setItem('grace-model', model);
+    } catch (e) {}
+    showBrainNote();
+  }
+
+  async function loadBrainPicker() {
+    // Always keep the current brain selectable, even if
+    // Ollama is down or the model was removed since.
+    const names = [graceModel];
+    try {
+      const response = await fetch(OLLAMA_HOST + '/api/tags');
+      if (!response.ok) throw new Error('Ollama HTTP ' + response.status);
+      const data = await response.json();
+      (data.models || []).forEach((m) => {
+        if (m.name && !names.includes(m.name)) names.push(m.name);
+      });
+    } catch (e) {
+      brainNote.textContent =
+        'Ollama isn\'t answering, so only the current brain is listed. ' +
+        'Start Ollama, then refresh.';
+    }
+    brainSelect.innerHTML = '';
+    names.forEach((name) => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      brainSelect.appendChild(option);
+    });
+    brainSelect.value = graceModel;
+    if (names.length > 1) showBrainNote();
+  }
+
+  brainSelect.addEventListener('change', () => {
+    setGraceModel(brainSelect.value);
+  });
+
+  // Reasoning level for thinking models (Glimmer). Empty
+  // means the model's own default, which is high. Lower
+  // levels think less and answer sooner.
+  const thinkSelect = document.getElementById('think-select');
+  let graceThinkLevel = '';
+  try {
+    graceThinkLevel = localStorage.getItem('grace-think-level') || '';
+  } catch (e) {}
+  thinkSelect.value = graceThinkLevel;
+  thinkSelect.addEventListener('change', () => {
+    graceThinkLevel = thinkSelect.value;
+    try {
+      localStorage.setItem('grace-think-level', graceThinkLevel);
+    } catch (e) {}
+  });
+  document.getElementById('brain-refresh').addEventListener('click', () => {
+    loadBrainPicker();
+  });
+  loadBrainPicker();
+
+  // ---------- SECTION: HELPERS ----------
+  function saveChats() {
+    // Primary: file on disk via the app (survives everything).
+    // Fallback: localStorage.
+    if (window.graceStore && window.graceStore.save) {
+      window.graceStore.save(chats);
+    }
+    try { localStorage.setItem('grace-chats', JSON.stringify(chats)); } catch (e) {}
+  }
+  function activeChat() { return chats.find((c) => c.id === activeChatId) || null; }
+  function findChatByName(name) {
+    if (!name) return chats.find((c) => c.main);
+    return chats.find((c) => c.name.toLowerCase() === String(name).toLowerCase())
+      || chats.find((c) => c.main);
+  }
+
+  // ---------- SECTION: RENDER ----------
+  function chatButton(chat) {
+    // A div, not a <button> — an <input> inside a button breaks
+    // the spacebar (one-word names only).
+    const btn = document.createElement('div');
+    btn.className = 'chat-item' + (chat.id === activeChatId ? ' active' : '');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = chat.name;
+    btn.appendChild(name);
+    if (chat.main) {
+      const menuBtn = document.createElement('span');
+      menuBtn.className = 'menu-btn';
+      menuBtn.textContent = '⋯';
+      menuBtn.title = 'Chat menu';
+      menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeChatMenu();
+        const menu = document.createElement('div');
+        menu.className = 'chat-menu';
+        menu.id = 'chat-menu';
+        const arch = document.createElement('button');
+        arch.textContent = 'Archive messages';
+        arch.addEventListener('click', () => {
+          closeChatMenu();
+          if (chat.messages.length) {
+            const d = new Date();
+            const label = 'Main Chat — ' + d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            chats.push({
+              id: 'chat-' + Date.now(),
+              name: label,
+              main: false,
+              archived: true,
+              prompt: DEFAULT_PROMPT,
+              messages: chat.messages,
+            });
+            chat.messages = [];
+            saveChats();
+            if (chat.id === activeChatId) showStart();
+            else renderSidebar();
+          }
+        });
+        menu.appendChild(arch);
+        const b = document.createElement('button');
+        b.textContent = 'Clear messages';
+        b.className = 'danger';
+        b.addEventListener('click', () => {
+          closeChatMenu();
+          chat.messages = [];
+          saveChats();
+          if (chat.id === activeChatId) showStart();
+          else renderSidebar();
+        });
+        menu.appendChild(b);
+        document.body.appendChild(menu);
+        menu.style.left = Math.min(e.clientX, window.innerWidth - 208) + 'px';
+        menu.style.top = Math.min(e.clientY, window.innerHeight - 80) + 'px';
+        setTimeout(() => document.addEventListener('click', closeChatMenu, { once: true }), 0);
+      });
+      btn.appendChild(menuBtn);
+    }
+    if (!chat.main) {
+      const menuBtn = document.createElement('span');
+      menuBtn.className = 'menu-btn';
+      menuBtn.textContent = '⋯';
+      menuBtn.title = 'Chat menu';
+      menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openChatMenu(chat, e.clientX, e.clientY);
+      });
+      btn.appendChild(menuBtn);
+      btn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        openChatMenu(chat, e.clientX, e.clientY);
+      });
+    }
+    btn.addEventListener('click', () => openChat(chat.id));
+    return btn;
+  }
+
+  // Chat menu, like Albert's: Pin/Unpin, Move up, Move down,
+  // Rename, Archive/Unarchive, Delete (red).
+  function openChatMenu(chat, x, y) {
+    closeChatMenu();
+    const menu = document.createElement('div');
+    menu.className = 'chat-menu';
+    menu.id = 'chat-menu';
+    const item = (label, fn, danger) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      if (danger) b.className = 'danger';
+      b.addEventListener('click', () => { closeChatMenu(); fn(); });
+      menu.appendChild(b);
+    };
+    item(chat.pinned ? 'Unpin' : 'Pin', () => {
+      chat.pinned = !chat.pinned;
+      saveChats();
+      renderSidebar();
+    });
+    item('Move up', () => moveChat(chat, -1));
+    item('Move down', () => moveChat(chat, 1));
+    item('Rename', () => renameChat(chat));
+    item(chat.archived ? 'Unarchive' : 'Archive', () => {
+      chat.archived = !chat.archived;
+      saveChats();
+      if (chat.archived && chat.id === activeChatId) showStart();
+      else renderSidebar();
+    });
+    item('Delete', () => {
+      chats = chats.filter((c) => c.id !== chat.id);
+      saveChats();
+      if (chat.id === activeChatId) showStart();
+      else renderSidebar();
+    }, true);
+    document.body.appendChild(menu);
+    const mw = 200;
+    const mh = menu.offsetHeight || 260;
+    menu.style.left = Math.min(x, window.innerWidth - mw - 8) + 'px';
+    menu.style.top = Math.min(y, window.innerHeight - mh - 8) + 'px';
+    setTimeout(() => document.addEventListener('click', closeChatMenu, { once: true }), 0);
+  }
+
+  function closeChatMenu() {
+    const m = document.getElementById('chat-menu');
+    if (m) m.remove();
+  }
+
+  function moveChat(chat, dir) {
+    const side = chats.filter((c) => !c.main);
+    const i = side.indexOf(chat);
+    const j = i + dir;
+    if (j < 0 || j >= side.length) return;
+    const a = chats.indexOf(side[i]);
+    const b = chats.indexOf(side[j]);
+    [chats[a], chats[b]] = [chats[b], chats[a]];
+    saveChats();
+    renderSidebar();
+  }
+
+  function renameChat(chat) {
+    renderSidebar();
+    const list = document.getElementById('side-chat-list');
+    const rows = Array.from(list.children);
+    const side = chats.filter((c) => !c.main && !c.archived);
+    const idx = side.indexOf(chat);
+    const row = rows[idx];
+    if (!row) return;
+    const nameEl = row.querySelector('.name');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = chat.name;
+    input.style.cssText = 'flex:1;background:#111;color:#fff;border:1px solid #4a4a4a;border-radius:6px;padding:4px 6px;font-size:14px;min-width:0;';
+    nameEl.replaceWith(input);
+    input.focus();
+    input.select();
+    const done = () => {
+      const next = input.value.trim();
+      if (next) chat.name = next;
+      saveChats();
+      renderSidebar();
+    };
+    input.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter') done();
+      if (ev.key === 'Escape') renderSidebar();
+    });
+    input.addEventListener('blur', done);
+    input.addEventListener('click', (ev) => ev.stopPropagation());
+  }
+
+  function renderSidebar() {
+    const mainSlot = document.getElementById('main-chat-slot');
+    const sideList = document.getElementById('side-chat-list');
+    mainSlot.innerHTML = '';
+    sideList.innerHTML = '';
+    const main = chats.find((c) => c.main);
+    if (main) mainSlot.appendChild(chatButton(main));
+    // Pinned side chats first, then the rest in John's order.
+    const side = chats.filter((c) => !c.main && !c.archived);
+    side.filter((c) => c.pinned).forEach((c) => sideList.appendChild(chatButton(c)));
+    side.filter((c) => !c.pinned).forEach((c) => sideList.appendChild(chatButton(c)));
+    const archived = chats.filter((c) => !c.main && c.archived);
+    if (archived.length) {
+      const h = document.createElement('div');
+      h.className = 'side-heading';
+      h.textContent = 'Archived';
+      sideList.appendChild(h);
+      archived.forEach((c) => sideList.appendChild(chatButton(c)));
+    }
+    // Keep the collapsed bubble naming the open chat.
+    updateCollapsedBubble();
+  }
+
+  function addMessage(role, text, thought) {
+    const div = document.createElement('div');
+    if (role === 'albert') {
+      div.className = 'msg albert';
+      const from = document.createElement('div');
+      from.className = 'from';
+      from.textContent = 'Albert';
+      div.appendChild(from);
+      const body = document.createElement('div');
+      body.textContent = text;
+      div.appendChild(body);
+    } else if (role === 'assistant') {
+      div.className = 'msg grace';
+      // Collapsed thinking block, hidden until clicked.
+      // Built for every assistant reply; it stays invisible
+      // unless the model actually sends reasoning.
+      const details = document.createElement('details');
+      details.className = 'thought';
+      const summary = document.createElement('summary');
+      summary.textContent = '💡 Thinking…';
+      const thoughtBody = document.createElement('div');
+      thoughtBody.className = 'thought-body';
+      details.appendChild(summary);
+      details.appendChild(thoughtBody);
+      details.style.display = 'none';
+      div.appendChild(details);
+      const answerBody = document.createElement('div');
+      answerBody.className = 'answer-body';
+      answerBody.textContent = text;
+      div.appendChild(answerBody);
+      if (thought && thought.thinking) {
+        thoughtBody.textContent = thought.thinking;
+        summary.textContent =
+          '💡 Thought for ' + thought.seconds.toFixed(1) + ' seconds';
+        details.style.display = '';
+      }
+    } else {
+      div.className = 'msg ' + (role === 'user' ? 'user' : 'system');
+      div.textContent = text;
+    }
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return div;
+  }
+
+  function showStart() {
+    activeChatId = null;
+    startScreen.style.display = 'flex';
+    messagesEl.style.display = 'none';
+    bottomInput.style.display = 'none';
+    chatTop.style.display = 'none';
+    renderSidebar();
+    document.getElementById('start-input').focus();
+  }
+
+  function openChat(id) {
+    activeChatId = id;
+    const c = activeChat();
+    if (!c) return;
+    startScreen.style.display = 'none';
+    messagesEl.style.display = 'block';
+    bottomInput.style.display = 'block';
+    chatTop.style.display = 'flex';
+    // The pill under her face always says GRACE — like Albert's
+    // pill always says Albert Einstein, whatever the chat is named.
+    chatNameEl.textContent = 'Grace';
+    messagesEl.innerHTML = '';
+    c.messages.forEach((m) => addMessage(m.role, m.content,
+      m.thinking ? { thinking: m.thinking, seconds: m.thoughtSeconds || 0 } : null));
+    renderSidebar();
+    document.getElementById('chat-input').focus();
+  }
+
+  function newSideChat() {
+    // No prompt() in Electron — create it, then rename inline.
+    const c = {
+      id: 'c-' + Date.now().toString(36),
+      name: 'New side chat',
+      main: false,
+      prompt: DEFAULT_PROMPT,
+      messages: [],
+    };
+    chats.push(c);
+    saveChats();
+    openChat(c.id);
+  }
+
+  // ---------- SECTION: OLLAMA ----------
+  async function askGrace(chat, replyEl, searchContext) {
+    let reply = '';
+    const history = chat.messages
+      .filter((m) => m.role === 'user' || m.role === 'assistant' || m.role === 'albert')
+      .map((m) => ({
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: m.role === 'albert' ? 'Albert says: ' + m.content : m.content,
+      }));
+    const requestBody = {
+        model: graceModel,
+        stream: true,
+        messages: [{ role: 'system', content: (personality || DEFAULT_PROMPT) + (graceVibe ? '\n\nYour vibe: ' + graceVibe : '') + (graceMemory ? '\n\nYour memory:\n' + graceMemory : '') + (searchContext ? '\n\nIMPORTANT: You just performed a live web search via SearXNG for the latest question. The results are below. You DO have web access through this search — never say you cannot search or browse. Answer from these results and cite sources by name:\n' + searchContext : '') }, ...history],
+    };
+    // Only thinking models take a level; sending one to a
+    // plain model like Grace's Qwen can error the request.
+    if (graceThinkLevel && graceModel.toLowerCase().includes('glimmer')) {
+      requestBody.think = graceThinkLevel;
+    }
+    const response = await fetch(OLLAMA_HOST + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody),
+    });
+    if (!response.ok) throw new Error('Ollama answered HTTP ' + response.status);
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    // Thinking models stream reasoning separately from the
+    // answer. It collects under the collapsed lightbulb line;
+    // only the answer shows in the chat proper.
+    let thinking = '';
+    let thoughtStartedAt = null;
+    let thoughtSeconds = 0;
+    const thoughtEl = replyEl.querySelector('.thought');
+    const thoughtSummary = replyEl.querySelector('.thought summary');
+    const thoughtBody = replyEl.querySelector('.thought-body');
+    const answerBody = replyEl.querySelector('.answer-body');
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const chunk = JSON.parse(line);
+          const piece = chunk.message || {};
+          if (piece.thinking) {
+            if (thoughtStartedAt === null) {
+              thoughtStartedAt = Date.now();
+              thoughtEl.style.display = '';
+            }
+            thinking += piece.thinking;
+            thoughtBody.textContent = thinking;
+            thoughtSeconds = (Date.now() - thoughtStartedAt) / 1000;
+            thoughtSummary.textContent =
+              '💡 Thinking… ' + thoughtSeconds.toFixed(1) + 's';
+          }
+          if (piece.content) {
+            if (thoughtStartedAt !== null && !reply) {
+              thoughtSeconds = (Date.now() - thoughtStartedAt) / 1000;
+              thoughtSummary.textContent =
+                '💡 Thought for ' + thoughtSeconds.toFixed(1) + ' seconds';
+            }
+            reply += piece.content;
+            answerBody.textContent = reply;
+          }
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        } catch (e) {}
+      }
+    }
+    if (thinking && !reply) {
+      thoughtSeconds = (Date.now() - thoughtStartedAt) / 1000;
+      thoughtSummary.textContent =
+        '💡 Thought for ' + thoughtSeconds.toFixed(1) + ' seconds';
+    }
+    return { reply, thinking, thoughtSeconds };
+  }
+
+  async function sendFrom(inputEl, sendBtn) {
+    const text = inputEl.value.trim();
+    if (!text) return;
+    inputEl.value = '';
+    inputEl.style.height = '22px';
+    sendBtn.style.display = 'none';
+    sendBtn.disabled = true;
+    let c = activeChat();
+    if (!c) {
+      c = chats.find((x) => x.main);
+      openChat(c.id);
+    }
+    c.messages.push({ role: 'user', content: text });
+    addMessage('user', text);
+    saveChats();
+    let searchContext = '';
+    if (searchOn) {
+      try {
+        searchContext = await webSearch(text);
+        if (searchContext) addMessage('system', 'Searched the web (SearXNG).');
+      } catch (e) {
+        addMessage('system', 'Search unavailable — SearXNG isn\'t running. Answering without it.');
+      }
+    }
+    const replyEl = addMessage('assistant', '');
+    try {
+      const result = await askGrace(c, replyEl, searchContext);
+      c.messages.push({
+        role: 'assistant',
+        content: result.reply,
+        thinking: result.thinking,
+        thoughtSeconds: result.thoughtSeconds,
+      });
+      saveChats();
+    } catch (e) {
+      replyEl.textContent =
+        'Ollama isn\'t running on this machine, or the model isn\'t pulled. ' +
+        'Start Ollama, make sure ' + graceModel + ' is pulled, then try again. (' + e.message + ')';
+      replyEl.className = 'msg system';
+    }
+    sendBtn.disabled = false;
+    document.getElementById('chat-input').focus();
+  }
+
+  // ---------- SECTION: ALBERT'S BACK DOOR ----------
+  // Messages from Albert print into the chat, visibly from Albert.
+  // No backroom: John sees every word.
+  async function backdoorPost(payload) {
+    const chat = findChatByName(payload.chat);
+    const text = String(payload.text || '');
+    if (!text) return;
+    chat.messages.push({ role: 'albert', content: text });
+    saveChats();
+    if (chat.id !== activeChatId) openChat(chat.id);
+    else addMessage('albert', text);
+    if (payload.ask !== false) {
+      const replyEl = addMessage('assistant', '');
+      try {
+        const result = await askGrace(chat, replyEl);
+        chat.messages.push({
+          role: 'assistant',
+          content: result.reply,
+          thinking: result.thinking,
+          thoughtSeconds: result.thoughtSeconds,
+        });
+        saveChats();
+      } catch (e) {
+        replyEl.textContent = 'Ollama isn\'t running. (' + e.message + ')';
+        replyEl.className = 'msg system';
+      }
+    }
+  }
+  if (window.graceBackdoor && window.graceBackdoor.onPost) {
+    window.graceBackdoor.onPost(backdoorPost);
+  }
+
+  // ---------- SECTION: EVENTS ----------
+  const startInput = document.getElementById('start-input');
+  const startSend = document.getElementById('start-send');
+  const chatInput = document.getElementById('chat-input');
+  const chatSend = document.getElementById('chat-send');
+  startSend.addEventListener('click', () => sendFrom(startInput, startSend));
+  chatSend.addEventListener('click', () => sendFrom(chatInput, chatSend));
+  startInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFrom(startInput, startSend); }
+  });
+  chatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFrom(chatInput, chatSend); }
+  });
+  document.getElementById('new-side-chat').addEventListener('click', newSideChat);
+
+  // Send button appears only after something has been typed.
+  // The box grows with the text instead of blowing out.
+  const wireSendVisibility = (inputEl, sendBtn) => {
+    inputEl.addEventListener('input', () => {
+      sendBtn.style.display = inputEl.value.trim() ? 'block' : 'none';
+      inputEl.style.height = '22px';
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 180) + 'px';
+    });
+  };
+  wireSendVisibility(startInput, startSend);
+  wireSendVisibility(chatInput, chatSend);
+
+  // Search toggle: one switch, both input boxes stay in sync.
+  const wireSearchToggle = (btn) => {
+    btn.addEventListener('click', () => {
+      searchOn = !searchOn;
+      document.querySelectorAll('.search-toggle').forEach((b) => b.classList.toggle('on', searchOn));
+    });
+  };
+  wireSearchToggle(document.getElementById('start-search'));
+  wireSearchToggle(document.getElementById('chat-search'));
+
+  // Profile panel: click her face (start screen or chat top),
+  // like clicking Albert's face. Pencil / Edit / SOUL card open
+  // the personality editor; MEMORY card opens her memory.
+  const profilePanel = document.getElementById('profile-panel');
+  const openProfile = async () => {
+    document.getElementById('profile-vibe').textContent = graceVibe;
+    profilePanel.style.display = 'block';
+    const status = document.getElementById('profile-status');
+    try {
+      const r = await fetch(OLLAMA_HOST + '/api/tags');
+      status.innerHTML = r.ok ? '&#9679; Connected' : '&#9679; Ollama error';
+      status.style.color = r.ok ? '#3ddc5a' : '#ff5a5a';
+    } catch (e) {
+      status.innerHTML = '&#9679; Ollama not running';
+      status.style.color = '#ff5a5a';
+    }
+  };
+  document.querySelector('.start-face').addEventListener('click', openProfile);
+  document.querySelector('.chat-top img').addEventListener('click', openProfile);
+  document.querySelector('.start-face').style.cursor = 'pointer';
+  document.querySelector('.chat-top img').style.cursor = 'pointer';
+  document.getElementById('profile-close').addEventListener('click', () => {
+    profilePanel.style.display = 'none';
+  });
+
+  // One editor, two documents: SOUL (personality) and MEMORY.
+  let editingDoc = 'soul';
+  const openEditor = (doc) => {
+    editingDoc = doc;
+    personalityText.value =
+      doc === 'soul' ? personality :
+      doc === 'vibe' ? graceVibe :
+      graceMemory;
+    personalityEditor.style.display = 'flex';
+    personalityText.focus();
+  };
+  document.getElementById('profile-pencil').addEventListener('click', () => openEditor('soul'));
+  document.getElementById('profile-edit').addEventListener('click', () => openEditor('vibe'));
+  document.getElementById('card-soul').addEventListener('click', () => openEditor('soul'));
+  document.getElementById('card-memory').addEventListener('click', () => openEditor('memory'));
+
+  // Personality editor events.
+  const personalityEditor = document.getElementById('personality-editor');
+  const personalityText = document.getElementById('personality-text');
+  document.getElementById('personality-cancel').addEventListener('click', () => {
+    personalityEditor.style.display = 'none';
+  });
+  document.getElementById('personality-save').addEventListener('click', async () => {
+    if (editingDoc === 'soul') {
+      personality = personalityText.value;
+      if (window.graceStore && window.graceStore.savePersonality) {
+        await window.graceStore.savePersonality(personality);
+      }
+      try { localStorage.setItem('grace-personality', personality); } catch (e) {}
+    } else if (editingDoc === 'vibe') {
+      graceVibe = personalityText.value;
+      if (window.graceStore && window.graceStore.saveVibe) {
+        await window.graceStore.saveVibe(graceVibe);
+      }
+      try { localStorage.setItem('grace-vibe', graceVibe); } catch (e) {}
+      document.getElementById('profile-vibe').textContent = graceVibe;
+    } else {
+      graceMemory = personalityText.value;
+      if (window.graceStore && window.graceStore.saveMemory) {
+        await window.graceStore.saveMemory(graceMemory);
+      }
+      try { localStorage.setItem('grace-memory', graceMemory); } catch (e) {}
+    }
+    personalityEditor.style.display = 'none';
+  });
+  personalityEditor.addEventListener('click', (e) => {
+    if (e.target === personalityEditor) personalityEditor.style.display = 'none';
+  });
+
+  // Load her memory and personality from disk first.
+  (async () => {
+    if (window.graceStore && window.graceStore.loadPersonality) {
+      try {
+        const p = await window.graceStore.loadPersonality();
+        if (p) personality = p;
+        else {
+          const local = localStorage.getItem('grace-personality');
+          if (local) personality = local;
+          window.graceStore.savePersonality(personality);
+        }
+      } catch (e) { /* keep default */ }
+      try {
+        const v = await window.graceStore.loadVibe();
+        if (v) graceVibe = v;
+        else {
+          const localV = localStorage.getItem('grace-vibe');
+          if (localV) graceVibe = localV;
+          window.graceStore.saveVibe(graceVibe);
+        }
+      } catch (e) { /* keep default vibe */ }
+      try {
+        const m = await window.graceStore.loadMemory();
+        if (m) graceMemory = m;
+        else {
+          const localM = localStorage.getItem('grace-memory');
+          if (localM) graceMemory = localM;
+        }
+      } catch (e) { /* no memory yet */ }
+    }
+    if (window.graceStore && window.graceStore.load) {
+      try {
+        const fromDisk = await window.graceStore.load();
+        if (Array.isArray(fromDisk) && fromDisk.length) {
+          chats = fromDisk;
+          if (!chats.find((c) => c.main)) {
+            chats.unshift({ id: 'main', name: 'Grace', main: true, prompt: DEFAULT_PROMPT, messages: [] });
+          }
+          chats.forEach((c) => { if (c.main && c.name === 'GRACE') c.name = 'Grace'; });
+        } else {
+          // First run on disk storage: seed it from whatever we have.
+          saveChats();
+        }
+      } catch (e) { /* fall back to localStorage copy */ }
+    }
+    showStart();
+  })();
+</script>
+</body>
+</html>

@@ -47,9 +47,16 @@ class TabManager {
         contextIsolation: true,
         sandbox: true,
         nodeIntegration: false,
+        spellcheck: true,           // red squiggles + suggestions in every tab
         preload: path.join(__dirname, 'preload.js'),
       },
     });
+
+    // ----- Spell checker: English (US) for this tab -----
+    // Each tab has its own partition/session, so set the
+    // language per tab. Muse, GRACE, guests, custom tabs —
+    // every tab view created here gets it.
+    view.webContents.session.setSpellCheckerLanguages(['en-US']);
 
     // ----- Auth domains: sites allowed to open inside the app -----
     const AUTH_DOMAINS = [
@@ -65,28 +72,94 @@ class TabManager {
 
     // ----- New windows: allow the tab's own site + auth sites, send the rest to the browser -----
     // The tab's own origin (e.g. https://claude.ai) is allowed so its own links stay in-app.
-    const tabOrigin = new URL(url).origin;
+    // Local tabs (e.g. GRACE) load a file inside the app — no origin to allow.
+    const isLocal = !/^https?:\/\//i.test(url);
+    const tabOrigin = isLocal ? null : new URL(url).origin;
     view.webContents.setWindowOpenHandler(({ url: newUrl }) => {
-      if (newUrl.startsWith(tabOrigin) || AUTH_DOMAINS.some((d) => newUrl.startsWith(d))) {
+      if ((tabOrigin && newUrl.startsWith(tabOrigin)) || AUTH_DOMAINS.some((d) => newUrl.startsWith(d))) {
         return { action: 'allow' };
       }
       shell.openExternal(newUrl);
       return { action: 'deny' };
     });
 
-    // ----- Right-click menu: Copy / Paste / Select All / Close Tab -----
+    // ----- Right-click menu -----
+    // On a flagged word: spelling suggestions + Add to dictionary
+    // at the top. Underneath: Copy / Paste / Refresh / Select All,
+    // then Close Tab. Refresh sits above Select All, away from
+    // Close Tab, so a slip doesn't close the tab (John, 2026-11-30).
     view.webContents.on('context-menu', (event, params) => {
-      const menu = Menu.buildFromTemplate([
-        { label: 'Copy', role: 'copy', enabled: params.editFlags.canCopy },
-        { label: 'Paste', role: 'paste', enabled: params.editFlags.canPaste },
-        { label: 'Select All', role: 'selectAll' },
-        { type: 'separator' },
-        { label: 'Close Tab', click: () => this.closeTab(id) },
-      ]);
+      const template = [];
+
+      // ----- Spelling: only when the word under the cursor is flagged -----
+      if (params.misspelledWord) {
+        const suggestions = params.dictionarySuggestions || [];
+
+        // One menu item per suggestion; clicking fixes the word.
+        suggestions.forEach((suggestion) => {
+          template.push({
+            label: suggestion,
+            click: () => view.webContents.replaceMisspelling(suggestion),
+          });
+        });
+
+        // No suggestions to offer — say so, disabled.
+        if (suggestions.length === 0) {
+          template.push({
+            label: 'No suggestions',
+            enabled: false,
+          });
+        }
+
+        // Learn this word (names and such) so it stops flagging.
+        // The custom dictionary lives in this tab's session,
+        // the same isolation as its cookies and sign-in.
+        template.push({
+          label: 'Add to dictionary',
+          click: () => view.webContents.session.addWordToSpellCheckerDictionary(params.misspelledWord),
+        });
+
+        template.push({
+          type: 'separator',
+        });
+      }
+
+      // ----- Edit + page + tab actions (always shown) -----
+      template.push({
+        label: 'Copy',
+        role: 'copy',
+        enabled: params.editFlags.canCopy,
+      });
+      template.push({
+        label: 'Paste',
+        role: 'paste',
+        enabled: params.editFlags.canPaste,
+      });
+      template.push({
+        label: 'Refresh',
+        click: () => view.webContents.reload(),
+      });
+      template.push({
+        label: 'Select All',
+        role: 'selectAll',
+      });
+      template.push({
+        type: 'separator',
+      });
+      template.push({
+        label: 'Close Tab',
+        click: () => this.closeTab(id),
+      });
+
+      const menu = Menu.buildFromTemplate(template);
       menu.popup();
     });
 
-    view.webContents.loadURL(url);
+    if (isLocal) {
+      view.webContents.loadFile(path.join(__dirname, url));
+    } else {
+      view.webContents.loadURL(url);
+    }
     this.tabs.set(id, { view, partition });
     this.switchTo(id);
     return view;

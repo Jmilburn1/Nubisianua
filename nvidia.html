@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Boole!</title>
+<link rel="icon" type="image/png" href="logos/nvidia.png">
+<style>
+  /* ---------- SECTION: PAGE (dark, like GRACE) ---------- */
+  * { box-sizing: border-box; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #171717; }
+  ::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
+  ::-webkit-scrollbar-corner { background: #171717; }
+  body {
+    margin: 0;
+    background: #171717;
+    color: #ffffff;
+    font-family: sans-serif;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ---------- SECTION: SIDEBAR ---------- */
+  .sidebar {
+    width: 260px;
+    background: #171717;
+    border-right: 1px solid #2b2b2b;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    flex-shrink: 0;
+  }
+  /* Collapsed: the chat list hides and the bubble takes over. */
+  .sidebar.collapsed {
+    display: none;
+  }
+  .side-top {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .collapse-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid #3a3a3a;
+    background: #2b2b2b;
+    color: #ffffff;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .collapse-btn:hover { background: #3a3a3a; }
+  .collapse-btn svg {
+    display: block;
+  }
+  /* ---------- SECTION: COLLAPSED BUBBLE ---------- */
+  /* Shows only while the sidebar is collapsed: hamburger plus */
+  /* the open chat's name. Clicking it pops the list back open. */
+  .collapsed-bar {
+    display: none;
+    padding: 12px 12px 0 12px;
+  }
+  .collapsed-bar.show {
+    display: flex;
+  }
+  .bubble-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #2b2b2b;
+    color: #ffffff;
+    border: 1px solid #3a3a3a;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  .bubble-btn:hover { background: #3a3a3a; }
+  .bubble-btn .bubble-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .bubble-btn .bubble-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .side-heading {
+    color: #9a9a9a;
+    font-size: 12px;
+    margin: 14px 10px 6px 10px;
+  }
+  .chat-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: #ececec;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    text-align: left;
+    width: 100%;
+  }
+  .chat-item:hover { background: #1f1f1f; }
+  .chat-item.active { background: #2b2b2b; }
+  .chat-item .name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chat-item .del-btn {
+    color: #9a9a9a;
+    font-size: 14px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+    visibility: hidden;
+  }
+  .chat-item:hover .del-btn { visibility: visible; }
+  .chat-item .del-btn:hover { color: #ff5a5a; }
+  .side-spacer { flex: 1; }
+  .side-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: #ececec;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    text-align: left;
+    width: 100%;
+  }
+  .side-btn:hover { background: #1f1f1f; }
+  .key-status {
+    color: #9a9a9a;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .key-status.ok { color: #3ddc5a; }
+  .key-status.bad { color: #ff5a5a; }
+
+  /* ---------- SECTION: MAIN ---------- */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .chat-top {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px;
+  }
+  .name-pill {
+    background: #2b2b2b;
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 14px;
+  }
+  .chat-top img {
+    width: 48px;
+    height: 48px;
+  }
+
+  /* ---------- SECTION: START SCREEN ---------- */
+  .start-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 24px;
+  }
+  .start-logo {
+    width: 64px;
+    height: 64px;
+  }
+  .start-title {
+    font-size: 28px;
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+  .start-sub {
+    color: #9a9a9a;
+    font-size: 14px;
+    text-align: center;
+    max-width: 520px;
+    line-height: 1.5;
+  }
+
+  /* ---------- SECTION: MESSAGES ---------- */
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: none;
+  }
+  .msg {
+    margin: 0 auto 14px auto;
+    padding: 10px 14px;
+    border-radius: 16px;
+    max-width: 760px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    line-height: 1.5;
+    font-size: 15px;
+  }
+  .msg.user {
+    background: #2b2b2b;
+    border-radius: 24px;
+    max-width: 560px;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: max(0px, calc((100% - 760px) / 2));
+  }
+  .msg.assistant { background: none; padding-left: 0; padding-right: 0; }
+  .msg.system { background: none; color: #9a9a9a; text-align: center; }
+  .msg .reasoning {
+    color: #9a9a9a;
+    font-size: 13px;
+    border-left: 3px solid #3a3a3a;
+    padding-left: 10px;
+    margin-bottom: 10px;
+    white-space: pre-wrap;
+  }
+
+  /* ---------- SECTION: INPUT BOX ---------- */
+  .input-wrap { width: 100%; max-width: 760px; margin: 0 auto; }
+  .input-box {
+    background: #2b2b2b;
+    border-radius: 24px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .input-box textarea {
+    flex: 1;
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-family: sans-serif;
+    font-size: 15px;
+    line-height: 22px;
+    resize: none;
+    outline: none;
+    height: 22px;
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 0;
+    margin: 0;
+  }
+  .input-box textarea::placeholder { color: #9a9a9a; }
+  .send-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid #3a3a3a;
+    background: #000000; color: #ffffff; cursor: pointer;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .send-btn:hover { background: #1a1a1a; }
+  .send-btn:disabled { opacity: 0.4; cursor: default; }
+  .bottom-input { display: none; padding: 12px 24px 20px 24px; }
+
+  /* ---------- SECTION: SETUP PANEL ---------- */
+  .setup-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .setup-card {
+    background: #1f1f1f;
+    border: 1px solid #3a3a3a;
+    border-radius: 16px;
+    padding: 20px;
+    width: min(560px, 92vw);
+    max-height: 86vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .setup-card h2 { margin: 0; font-size: 18px; }
+  .setup-card label { color: #9a9a9a; font-size: 13px; }
+  .setup-card input,
+  .setup-card select {
+    background: #111;
+    color: #fff;
+    border: 1px solid #3a3a3a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    width: 100%;
+    outline: none;
+  }
+  .setup-note { color: #9a9a9a; font-size: 13px; line-height: 1.5; }
+  .setup-row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .setup-btn {
+    background: #2b2b2b;
+    color: #fff;
+    border: 1px solid #3a3a3a;
+    border-radius: 999px;
+    padding: 9px 18px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .setup-btn.primary { background: #000; border-color: #4a4a4a; }
+  .setup-btn.danger { color: #ff5a5a; }
+</style>
+</head>
+<body>
+
+<!-- ---------- SECTION: SIDEBAR ---------- -->
+<div class="sidebar" id="sidebar">
+  <div class="side-top">
+    <button class="collapse-btn" id="sidebar-collapse" title="Collapse chat list" aria-label="Collapse chat list">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+        <rect x="6.5" y="8.5" width="3.5" height="7" rx="1" fill="currentColor" stroke="none"></rect>
+      </svg>
+    </button>
+  </div>
+  <div class="side-heading">Main Chat</div>
+  <div id="main-chat-slot"></div>
+  <div class="side-heading">Side chats</div>
+  <div id="side-chat-list"></div>
+  <button class="side-btn" id="new-side-chat">+&nbsp; New side chat</button>
+  <div class="side-spacer"></div>
+  <div class="key-status" id="key-status">Checking key…</div>
+  <button class="side-btn" id="open-setup">&#9881;&nbsp; NVIDIA setup</button>
+</div>
+
+<!-- ---------- SECTION: MAIN ---------- -->
+<div class="main">
+  <!-- Collapsed bubble: hamburger + open chat name. -->
+  <!-- Clicking it pops the chat list back to full open. -->
+  <div class="collapsed-bar" id="collapsed-bar">
+    <button class="bubble-btn" id="sidebar-expand" title="Show chat list">
+      <span class="bubble-icon">&#9776;</span>
+      <span class="bubble-name" id="collapsed-chat-name">Boole</span>
+    </button>
+  </div>
+  <div class="chat-top" id="chat-top">
+    <img src="logos/nvidia.png" alt="Boole">
+    <span class="name-pill">Boole</span>
+  </div>
+
+  <div class="start-screen" id="start-screen">
+    <img class="start-logo" src="logos/nvidia.png" alt="NVIDIA">
+    <div class="start-title">Boole</div>
+    <div class="start-sub" id="start-sub">
+      Set your API key in NVIDIA setup, then send a message.
+    </div>
+    <div class="input-wrap">
+      <div class="input-box">
+        <textarea id="start-input" rows="1" placeholder="Send a message"></textarea>
+        <button class="send-btn" id="start-send" title="Send" style="display:none;">&#8593;</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="bottom-input" id="bottom-input">
+    <div class="input-wrap">
+      <div class="input-box">
+        <textarea id="chat-input" rows="1" placeholder="Send a message"></textarea>
+        <button class="send-btn" id="chat-send" title="Send" style="display:none;">&#8593;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- SECTION: SETUP PANEL ---------- -->
+<div class="setup-overlay" id="setup-overlay">
+  <div class="setup-card">
+    <h2>NVIDIA setup</h2>
+    <div class="setup-note">
+      Your key is stored encrypted on this machine by the app (Electron safeStorage).
+      It is never written into the app files or sent anywhere except NVIDIA's API.
+      Get a key at build.nvidia.com/settings/api-keys — it starts with nvapi- and is shown only once.
+    </div>
+    <label for="setup-key">API key</label>
+    <input id="setup-key" type="password" placeholder="nvapi-…" autocomplete="off">
+    <label for="setup-model">Model</label>
+    <select id="setup-model">
+      <option value="nvidia/nemotron-3-ultra-550b-a55b">nvidia/nemotron-3-ultra-550b-a55b (550B workhorse)</option>
+      <option value="nvidia/nemotron-3.5-lightning-30b-a3b">nvidia/nemotron-3.5-lightning-30b-a3b</option>
+      <option value="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning">nvidia/nemotron-3-nano-omni-30b-a3b-reasoning</option>
+      <option value="mistralai/mistral-large-4-1t-a52b">mistralai/mistral-large-4-1t-a52b</option>
+      <option value="moonshotai/kimi-k3.1-pro">moonshotai/kimi-k3.1-pro</option>
+      <option value="nvidia/nemotron-3.5-super-vl-120b-a12b">nvidia/nemotron-3.5-super-vl-120b-a12b</option>
+      <option value="minimaxai/minimax-m3.1-flash">minimaxai/minimax-m3.1-flash</option>
+      <option value="stepfun-ai/step-5-preview">stepfun-ai/step-5-preview</option>
+      <option value="poolside/laguna-xs-2.1">poolside/laguna-xs-2.1</option>
+      <option value="nvidia/nemotron-3.5-bolt-e4b">nvidia/nemotron-3.5-bolt-e4b</option>
+      <option value="__custom__">Custom model ID…</option>
+    </select>
+    <input id="setup-model-custom" type="text" placeholder="Custom model ID" style="display:none;">
+    <div class="setup-note">
+      Not every model works on every key. If a model answers 404, pick another one.
+      Free tier is for testing/evaluation, with rate limits.
+    </div>
+    <div class="setup-row">
+      <button class="setup-btn danger" id="setup-clear-key">Clear key</button>
+      <button class="setup-btn" id="setup-cancel">Cancel</button>
+      <button class="setup-btn primary" id="setup-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  // BOOLE! — built-in cloud tab (NVIDIA NIM), like GRACE but on NVIDIA NIM.
+  // The API key never lives in this page. The main process
+  // holds it encrypted and makes the API calls (proxy), so
+  // there is no CORS problem and the key is not exposed here.
+  // Main chat is BOOLE. Side chats are plain names John renames.
+  // ============================================================
+
+  // ---------- SECTION: SETTINGS ----------
+  const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
+  const SYSTEM_PROMPT =
+    'You are Boole, John Milburn\'s cloud workhorse assistant, named for ' +
+    'George Boole, the generous genius whose Boolean algebra paved the way ' +
+    'for digital computing. You run on NVIDIA NIM inside his Nubisianua app. ' +
+    'Be direct, honest, and practical. Write clean, readable, commented code ' +
+    'when asked for code, one property per line, no black boxes.';
+  let currentModel = DEFAULT_MODEL;
+  let hasKey = false;
+
+  // ---------- SECTION: STATE ----------
+  // chats: [{ id, name, main, messages: [{role, content}] }]
+  // role: 'user' | 'assistant'
+  let chats = [];
+  let activeChatId = null;
+  try {
+    chats = JSON.parse(localStorage.getItem('nvidia-chats') || '[]');
+  } catch (e) { chats = []; }
+  {
+    const seen = new Set();
+    chats = chats.filter((c) => {
+      if (seen.has(c.id)) return false;
+      seen.add(c.id);
+      return true;
+    });
+    let mainSeen = false;
+    chats = chats.filter((c) => {
+      if (!c.main) return true;
+      if (mainSeen) return false;
+      mainSeen = true;
+      return true;
+    });
+  }
+  if (!chats.find((c) => c.main)) {
+    chats.unshift({ id: 'main', name: 'Boole', main: true, messages: [] });
+  }
+  chats.forEach((c) => { if (c.main && (c.name === 'BOOLE' || c.name === 'NVIDIA')) c.name = 'Boole'; });
+
+  const startScreen = document.getElementById('start-screen');
+  const messagesEl = document.getElementById('messages');
+  const bottomInput = document.getElementById('bottom-input');
+  const chatTop = document.getElementById('chat-top');
+  const keyStatusEl = document.getElementById('key-status');
+  const startSubEl = document.getElementById('start-sub');
+  const sidebarEl = document.getElementById('sidebar');
+  const collapsedBarEl = document.getElementById('collapsed-bar');
+  const collapsedNameEl = document.getElementById('collapsed-chat-name');
+
+  // ---------- SECTION: HELPERS ----------
+  function saveChats() {
+    if (window.nvidiaStore && window.nvidiaStore.saveChats) {
+      window.nvidiaStore.saveChats(chats);
+    }
+    try { localStorage.setItem('nvidia-chats', JSON.stringify(chats)); } catch (e) {}
+  }
+  function activeChat() { return chats.find((c) => c.id === activeChatId) || null; }
+
+  // ---------- SECTION: SIDEBAR COLLAPSE ----------
+  // Same as GRACE's: open is the natural state. Collapsed hides
+  // the chat list and shows the bubble (hamburger + open chat
+  // name) instead. The choice is remembered across restarts.
+  let sidebarCollapsed = false;
+  try {
+    sidebarCollapsed = localStorage.getItem('boole-sidebar-collapsed') === '1';
+  } catch (e) { sidebarCollapsed = false; }
+  function updateCollapsedBubble() {
+    // The bubble names the open chat. The pill up top still
+    // always says BOOLE — this is a separate element.
+    const c = activeChat();
+    collapsedNameEl.textContent = c ? c.name : 'Boole';
+  }
+  function applySidebarState() {
+    sidebarEl.classList.toggle('collapsed', sidebarCollapsed);
+    collapsedBarEl.classList.toggle('show', sidebarCollapsed);
+    updateCollapsedBubble();
+  }
+  function setSidebarCollapsed(value) {
+    sidebarCollapsed = value;
+    try {
+      localStorage.setItem('boole-sidebar-collapsed', value ? '1' : '0');
+    } catch (e) {}
+    applySidebarState();
+  }
+  document.getElementById('sidebar-collapse').addEventListener('click', () => {
+    setSidebarCollapsed(true);
+  });
+  document.getElementById('sidebar-expand').addEventListener('click', () => {
+    setSidebarCollapsed(false);
+  });
+  applySidebarState();
+
+  function updateKeyStatus() {
+    if (hasKey) {
+      keyStatusEl.textContent = '● Key saved';
+      keyStatusEl.className = 'key-status ok';
+      startSubEl.textContent = '';
+      startSubEl.style.display = 'none';
+    } else {
+      keyStatusEl.textContent = '● No key saved';
+      keyStatusEl.className = 'key-status bad';
+      startSubEl.style.display = '';
+      startSubEl.textContent = 'Set your API key in NVIDIA setup (bottom left), then send a message.';
+    }
+  }
+
+  // ---------- SECTION: RENDER ----------
+  function chatButton(chat) {
+    const btn = document.createElement('div');
+    btn.className = 'chat-item' + (chat.id === activeChatId ? ' active' : '');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = chat.name;
+    name.title = 'Double-click to rename';
+    name.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      renameChat(chat, name);
+    });
+    btn.appendChild(name);
+    if (!chat.main) {
+      const del = document.createElement('span');
+      del.className = 'del-btn';
+      del.textContent = '×';
+      del.title = 'Delete chat';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        chats = chats.filter((c) => c.id !== chat.id);
+        saveChats();
+        if (chat.id === activeChatId) showStart();
+        else renderSidebar();
+      });
+      btn.appendChild(del);
+    }
+    btn.addEventListener('click', () => openChat(chat.id));
+    return btn;
+  }
+
+  function renameChat(chat, nameEl) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = chat.name;
+    input.style.cssText = 'flex:1;background:#111;color:#fff;border:1px solid #4a4a4a;border-radius:6px;padding:4px 6px;font-size:14px;min-width:0;';
+    nameEl.replaceWith(input);
+    input.focus();
+    input.select();
+    const done = () => {
+      const next = input.value.trim();
+      if (next) chat.name = next;
+      saveChats();
+      renderSidebar();
+    };
+    input.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter') done();
+      if (ev.key === 'Escape') renderSidebar();
+    });
+    input.addEventListener('blur', done);
+    input.addEventListener('click', (ev) => ev.stopPropagation());
+  }
+
+  function renderSidebar() {
+    const mainSlot = document.getElementById('main-chat-slot');
+    const sideList = document.getElementById('side-chat-list');
+    mainSlot.innerHTML = '';
+    sideList.innerHTML = '';
+    const main = chats.find((c) => c.main);
+    if (main) mainSlot.appendChild(chatButton(main));
+    chats.filter((c) => !c.main).forEach((c) => sideList.appendChild(chatButton(c)));
+    // Keep the collapsed bubble naming the open chat.
+    updateCollapsedBubble();
+  }
+
+  function addMessage(role, text) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + (role === 'user' ? 'user' : role === 'assistant' ? 'assistant' : 'system');
+    if (role === 'assistant') {
+      const reasoning = document.createElement('div');
+      reasoning.className = 'reasoning';
+      reasoning.style.display = 'none';
+      div.appendChild(reasoning);
+      const body = document.createElement('div');
+      body.className = 'body';
+      body.textContent = text;
+      div.appendChild(body);
+    } else {
+      div.textContent = text;
+    }
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return div;
+  }
+
+  function showStart() {
+    activeChatId = null;
+    startScreen.style.display = 'flex';
+    messagesEl.style.display = 'none';
+    bottomInput.style.display = 'none';
+    chatTop.style.display = 'none';
+    renderSidebar();
+    document.getElementById('start-input').focus();
+  }
+
+  function openChat(id) {
+    activeChatId = id;
+    const c = activeChat();
+    if (!c) return;
+    startScreen.style.display = 'none';
+    messagesEl.style.display = 'block';
+    bottomInput.style.display = 'block';
+    chatTop.style.display = 'flex';
+    messagesEl.innerHTML = '';
+    c.messages.forEach((m) => addMessage(m.role, m.content));
+    renderSidebar();
+    document.getElementById('chat-input').focus();
+  }
+
+  function newSideChat() {
+    const c = {
+      id: 'c-' + Date.now().toString(36),
+      name: 'New side chat',
+      main: false,
+      messages: [],
+    };
+    chats.push(c);
+    saveChats();
+    openChat(c.id);
+  }
+
+  // ---------- SECTION: NVIDIA (via main process proxy) ----------
+  // Each request gets an id. The main process streams chunks
+  // back as events; we match them by id.
+  let requestSeq = 0;
+  const pending = new Map();
+
+  function askNvidia(chat, replyEl) {
+    return new Promise((resolve, reject) => {
+      if (!window.nvidiaChat || !window.nvidiaChat.start) {
+        reject(new Error('NVIDIA bridge is not available in this tab.'));
+        return;
+      }
+      const id = 'req-' + (++requestSeq) + '-' + Date.now().toString(36);
+      const history = chat.messages
+        .filter((m) => m.role === 'user' || m.role === 'assistant')
+        .map((m) => ({ role: m.role, content: m.content }));
+      const messages = [{ role: 'system', content: SYSTEM_PROMPT }, ...history];
+      pending.set(id, { resolve, reject, replyEl, full: '', reasoning: '' });
+      window.nvidiaChat.start({ id, model: currentModel, messages });
+    });
+  }
+
+  if (window.nvidiaChat) {
+    window.nvidiaChat.onChunk((payload) => {
+      const p = pending.get(payload.id);
+      if (!p) return;
+      if (payload.reasoning) {
+        p.reasoning += payload.reasoning;
+        const rEl = p.replyEl.querySelector('.reasoning');
+        if (rEl) {
+          rEl.style.display = 'block';
+          rEl.textContent = p.reasoning;
+        }
+      }
+      if (payload.text) {
+        p.full += payload.text;
+        const bEl = p.replyEl.querySelector('.body');
+        if (bEl) bEl.textContent = p.full;
+      }
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
+    window.nvidiaChat.onDone((payload) => {
+      const p = pending.get(payload.id);
+      if (!p) return;
+      pending.delete(payload.id);
+      p.resolve(payload.full || p.full);
+    });
+    window.nvidiaChat.onError((payload) => {
+      const p = pending.get(payload.id);
+      if (!p) return;
+      pending.delete(payload.id);
+      p.reject(new Error(payload.error || 'NVIDIA request failed.'));
+    });
+  }
+
+  async function sendFrom(inputEl, sendBtn) {
+    const text = inputEl.value.trim();
+    if (!text) return;
+    if (!hasKey) {
+      openSetup();
+      return;
+    }
+    inputEl.value = '';
+    inputEl.style.height = '22px';
+    sendBtn.style.display = 'none';
+    sendBtn.disabled = true;
+    let c = activeChat();
+    if (!c) {
+      c = chats.find((x) => x.main);
+      openChat(c.id);
+    }
+    c.messages.push({ role: 'user', content: text });
+    addMessage('user', text);
+    saveChats();
+    const replyEl = addMessage('assistant', '');
+    try {
+      const reply = await askNvidia(c, replyEl);
+      c.messages.push({ role: 'assistant', content: reply });
+      saveChats();
+    } catch (e) {
+      replyEl.textContent =
+        'NVIDIA didn\'t answer. Check your key and model in NVIDIA setup, then try again. (' + e.message + ')';
+      replyEl.className = 'msg system';
+    }
+    sendBtn.disabled = false;
+    document.getElementById('chat-input').focus();
+  }
+
+  // ---------- SECTION: SETUP PANEL ----------
+  const setupOverlay = document.getElementById('setup-overlay');
+  const setupKey = document.getElementById('setup-key');
+  const setupModel = document.getElementById('setup-model');
+  const setupModelCustom = document.getElementById('setup-model-custom');
+
+  function openSetup() {
+    setupKey.value = '';
+    setupKey.placeholder = hasKey ? 'Key saved — paste a new one to replace it' : 'nvapi-…';
+    const known = Array.from(setupModel.options).map((o) => o.value);
+    if (known.includes(currentModel)) {
+      setupModel.value = currentModel;
+      setupModelCustom.style.display = 'none';
+      setupModelCustom.value = '';
+    } else {
+      setupModel.value = '__custom__';
+      setupModelCustom.style.display = 'block';
+      setupModelCustom.value = currentModel;
+    }
+    setupOverlay.style.display = 'flex';
+    setupKey.focus();
+  }
+  function closeSetup() {
+    setupOverlay.style.display = 'none';
+  }
+  setupModel.addEventListener('change', () => {
+    setupModelCustom.style.display = setupModel.value === '__custom__' ? 'block' : 'none';
+  });
+  document.getElementById('open-setup').addEventListener('click', openSetup);
+  document.getElementById('setup-cancel').addEventListener('click', closeSetup);
+  setupOverlay.addEventListener('click', (e) => {
+    if (e.target === setupOverlay) closeSetup();
+  });
+  document.getElementById('setup-clear-key').addEventListener('click', async () => {
+    if (window.nvidiaStore && window.nvidiaStore.clearKey) {
+      await window.nvidiaStore.clearKey();
+    }
+    hasKey = false;
+    setupKey.value = '';
+    updateKeyStatus();
+    closeSetup();
+  });
+  document.getElementById('setup-save').addEventListener('click', async () => {
+    const newKey = setupKey.value.trim();
+    if (newKey && window.nvidiaStore && window.nvidiaStore.saveKey) {
+      const ok = await window.nvidiaStore.saveKey(newKey);
+      if (!ok) {
+        addMessage('system', 'Could not save the key on this machine (encryption unavailable).');
+        closeSetup();
+        return;
+      }
+      hasKey = true;
+    }
+    currentModel = setupModel.value === '__custom__'
+      ? (setupModelCustom.value.trim() || DEFAULT_MODEL)
+      : setupModel.value;
+    if (window.nvidiaStore && window.nvidiaStore.saveSettings) {
+      await window.nvidiaStore.saveSettings({ model: currentModel });
+    }
+    try { localStorage.setItem('nvidia-model', currentModel); } catch (e) {}
+    updateKeyStatus();
+    closeSetup();
+  });
+
+  // ---------- SECTION: EVENTS ----------
+  const startInput = document.getElementById('start-input');
+  const startSend = document.getElementById('start-send');
+  const chatInput = document.getElementById('chat-input');
+  const chatSend = document.getElementById('chat-send');
+  startSend.addEventListener('click', () => sendFrom(startInput, startSend));
+  chatSend.addEventListener('click', () => sendFrom(chatInput, chatSend));
+  startInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFrom(startInput, startSend); }
+  });
+  chatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFrom(chatInput, chatSend); }
+  });
+  document.getElementById('new-side-chat').addEventListener('click', newSideChat);
+
+  const wireSendVisibility = (inputEl, sendBtn) => {
+    inputEl.addEventListener('input', () => {
+      sendBtn.style.display = inputEl.value.trim() ? 'block' : 'none';
+      inputEl.style.height = '22px';
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 180) + 'px';
+    });
+  };
+  wireSendVisibility(startInput, startSend);
+  wireSendVisibility(chatInput, chatSend);
+
+  // ---------- SECTION: STARTUP ----------
+  (async () => {
+    try {
+      const localModel = localStorage.getItem('nvidia-model');
+      if (localModel) currentModel = localModel;
+    } catch (e) {}
+    if (window.nvidiaStore) {
+      try {
+        const settings = await window.nvidiaStore.loadSettings();
+        if (settings && settings.model) currentModel = settings.model;
+      } catch (e) {}
+      try {
+        hasKey = !!(await window.nvidiaStore.hasKey());
+      } catch (e) { hasKey = false; }
+      try {
+        const fromDisk = await window.nvidiaStore.loadChats();
+        if (Array.isArray(fromDisk) && fromDisk.length) {
+          chats = fromDisk;
+          if (!chats.find((c) => c.main)) {
+            chats.unshift({ id: 'main', name: 'Boole', main: true, messages: [] });
+          }
+          chats.forEach((c) => { if (c.main && (c.name === 'BOOLE' || c.name === 'NVIDIA')) c.name = 'Boole'; });
+        } else {
+          saveChats();
+        }
+      } catch (e) {}
+    }
+    updateKeyStatus();
+    showStart();
+    if (!hasKey) openSetup();
+  })();
+</script>
+</body>
+</html>

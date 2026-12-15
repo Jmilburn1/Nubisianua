@@ -4,11 +4,11 @@ Nubisianua — Latin *nubis* (cloud) + *ianua* (doorway): the Cloud's Doorway.
 
 A lightweight Electron desktop wrapper that loads AI chat apps into tabs, each with its own isolated sign-in. Muse is the resident, front and center; every other AI is a guest.
 
-This is a complete rebuild from scratch. If you still have to Original Nubisianua, You should uninstall it and use this one instead.
-
 ## Tabs
 
-- **AI Assistants:** Muse, Meta AI, Claude, ChatGPT, Gemini, Copilot, Grok, Perplexity, Qwen, Kimi, Vibe, Poe, Pi, HuggingChat
+- **AI Assistants:** Muse, Grace (local Ollama), Boole (NVIDIA cloud), Meta AI, Claude, ChatGPT, Gemini, Copilot, Grok, Perplexity, Qwen, Kimi, Vibe, Poe, Pi, HuggingChat
+
+Muse is the only tab open on a fresh install. Every other tab, Grace and Boole included, starts closed and is opened from Settings when wanted.
 - **Companion Chats:** DeepSeek, Vidy, Kindroid, Nomi
 - **Video & Content:** FlixAI
 - Plus your own custom AIs, added by name and URL.
@@ -32,4 +32,6 @@ Produces a portable Windows exe and a Linux AppImage. Unsigned builds will show 
 
 ## Version
 
-0.1.0 — first official release.
+0.1.4 — Grace brain picker, reasoning levels, and collapsed thinking display.
+
+Downloads: see the Releases page for the Windows portable exe and Linux AppImage.
